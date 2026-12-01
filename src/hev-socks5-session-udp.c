@@ -74,6 +74,23 @@ task_io_yielder (HevTaskYieldType type, void *data)
     return res;
 }
 
+static void
+hev_socks5_session_udp_update (HevSocks5SessionUDP *self, int replied)
+{
+    int timeout;
+
+    if (self->established)
+        return;
+
+    self->replied |= replied;
+    if (!self->replied || ((int)(hev_time_ms () - self->stream_ts) < 0))
+        return;
+
+    self->established = 1;
+    timeout = hev_config_get_misc_udp_read_write_timeout ();
+    hev_socks5_set_timeout (HEV_SOCKS5 (self), timeout);
+}
+
 static int
 hev_socks5_session_udp_fwd_f (HevSocks5SessionUDP *self)
 {
@@ -116,6 +133,8 @@ hev_socks5_session_udp_fwd_f (HevSocks5SessionUDP *self)
             pbuf_free (buf);
             self->frames--;
         }
+
+        hev_socks5_session_udp_update (self, 0);
     }
 
     return 1;
@@ -198,6 +217,8 @@ hev_socks5_session_udp_fwd_b (HevSocks5SessionUDP *self, char *buf,
         LOG_D ("%p socks5 session udp fwd b recv", self);
         return -1;
     }
+
+    hev_socks5_session_udp_update (self, 1);
 
     gso = hev_tunnel_get_offload () & HEV_TUNNEL_OFFLOAD_UDP;
 
@@ -416,6 +437,7 @@ hev_socks5_session_udp_splice (HevSocks5Session *base)
     int res_f = 1, res_b = 1;
     int released = 0;
     unsigned int size;
+    int timeout;
     int num;
     int res;
     int fd;
@@ -425,6 +447,13 @@ hev_socks5_session_udp_splice (HevSocks5Session *base)
     /* Datagrams plus room for the socks5 header. */
     size = UDP_BUF_SIZE + 256;
     num = hev_config_get_misc_udp_copy_buffer_nums ();
+
+    timeout = hev_config_get_misc_udp_new_timeout ();
+    if (timeout < hev_config_get_misc_udp_read_write_timeout ())
+        hev_socks5_set_timeout (HEV_SOCKS5 (self), timeout);
+    else
+        self->established = 1;
+    self->stream_ts = hev_time_ms () + UDP_STREAM_TIME;
 
     fd = hev_socks5_udp_get_fd (HEV_SOCKS5_UDP (self));
     if (hev_task_mod_fd (task, fd, POLLIN | POLLOUT) < 0)

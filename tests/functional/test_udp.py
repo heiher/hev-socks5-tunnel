@@ -2,6 +2,7 @@
 import concurrent.futures as cf
 import os
 import socket
+import time
 
 from hevtest import client
 from hevtest.case import TunnelTestCase
@@ -68,3 +69,53 @@ class UdpTest(TunnelTestCase):
                           "udp-copy-buffer-nums": 4})
         p = os.urandom(1400)
         self.assertEqual(client.udp_echo(self.t4, self.bed.P_ECHO, p), p)
+
+    def udp_sessions(self, mode="udp"):
+        # new sessions time out after 1 s, established ones after 60 s
+        path = self.bed.tmpfile("tunnel.log")
+        self.tunnel(socks5={"udp": mode},
+                    misc={"log-file": path, "log-level": "debug",
+                          "udp-new-timeout": 1000,
+                          "udp-read-write-timeout": 60000})
+
+        def released():
+            if not os.path.exists(path):
+                return 0
+            with open(path, errors="replace") as f:
+                return f.read().count("socks5 session udp destruct")
+        return released
+
+    def check_new_released(self, mode):
+        # one-shot exchanges (e.g. DNS) are released after the new timeout
+        released = self.udp_sessions(mode)
+        for i in range(8):
+            p = os.urandom(64)
+            host = self.t4 if i % 2 else self.t6
+            self.assertEqual(client.udp_echo(host, self.bed.P_ECHO, p), p)
+        self.assertTrue(client.wait_for(lambda: released() >= 8, 5),
+                        "released %d of 8" % released())
+
+    def test_new_released_udp_in_udp(self):
+        self.check_new_released("udp")
+
+    def test_new_released_udp_in_tcp(self):
+        self.check_new_released("tcp")
+
+    def test_established_kept(self):
+        # still active after 2 s with replies: the long timeout applies
+        released = self.udp_sessions()
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(3)
+        try:
+            end = time.time() + 2.5
+            while time.time() < end:
+                s.sendto(b"stream", (self.t4, self.bed.P_ECHO))
+                self.assertEqual(s.recvfrom(2048)[0], b"stream")
+                time.sleep(0.5)
+            time.sleep(2.5)
+            self.assertEqual(released(), 0)
+            s.sendto(b"again", (self.t4, self.bed.P_ECHO))
+            self.assertEqual(s.recvfrom(2048)[0], b"again")
+            self.assertEqual(released(), 0)
+        finally:
+            s.close()

@@ -52,6 +52,7 @@ static int udp_copy_buffer_nums;
 static int connect_timeout;
 static int tcp_read_write_timeout;
 static int udp_read_write_timeout;
+static int udp_new_timeout;
 static int limit_nofile;
 static int log_level;
 
@@ -386,6 +387,7 @@ hev_config_parse_misc (yaml_document_t *doc, yaml_node_t *base)
     yaml_node_pair_t *pair;
     int tcp_rw_timeout = -1;
     int udp_rw_timeout = -1;
+    int udp_new_rw_timeout = -1;
     int rw_timeout = -1;
 
     if (!base || YAML_MAPPING_NODE != base->type)
@@ -429,6 +431,8 @@ hev_config_parse_misc (yaml_document_t *doc, yaml_node_t *base)
             tcp_rw_timeout = strtoul (value, NULL, 10);
         else if (0 == strcmp (key, "udp-read-write-timeout"))
             udp_rw_timeout = strtoul (value, NULL, 10);
+        else if (0 == strcmp (key, "udp-new-timeout"))
+            udp_new_rw_timeout = strtoul (value, NULL, 10);
         else if (0 == strcmp (key, "pid-file"))
             strncpy (pid_file, value, 1024 - 1);
         else if (0 == strcmp (key, "log-file"))
@@ -448,6 +452,8 @@ hev_config_parse_misc (yaml_document_t *doc, yaml_node_t *base)
         tcp_read_write_timeout = tcp_rw_timeout;
     if (udp_rw_timeout > 0)
         udp_read_write_timeout = udp_rw_timeout;
+    if (udp_new_rw_timeout > 0)
+        udp_new_timeout = udp_new_rw_timeout;
 
     return 0;
 }
@@ -557,6 +563,7 @@ hev_config_reset (void)
     connect_timeout = 10000;
     tcp_read_write_timeout = 300000;
     udp_read_write_timeout = 60000;
+    udp_new_timeout = 10000;
     limit_nofile = 65535;
     log_level = HEV_LOGGER_WARN;
 }
@@ -791,6 +798,12 @@ int
 hev_config_get_misc_udp_read_write_timeout (void)
 {
     return udp_read_write_timeout;
+}
+
+int
+hev_config_get_misc_udp_new_timeout (void)
+{
+    return udp_new_timeout;
 }
 
 int

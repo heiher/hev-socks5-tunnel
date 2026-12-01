@@ -79,6 +79,8 @@ socks5:
 # connect-timeout: 10000
   # TCP read-write timeout (ms)
 # tcp-read-write-timeout: 300000
+  # UDP timeout before a session is established (ms)
+# udp-new-timeout: 10000
   # UDP read-write timeout (ms)
 # udp-read-write-timeout: 60000
   # null, stdout, stderr or file-path

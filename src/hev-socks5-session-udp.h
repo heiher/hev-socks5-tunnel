@@ -33,6 +33,10 @@ struct _HevSocks5SessionUDP
     int frames;
     int addr;
     int port;
+
+    unsigned int stream_ts;
+    unsigned int replied : 1;
+    unsigned int established : 1;
 };
 
 struct _HevSocks5SessionUDPClass
