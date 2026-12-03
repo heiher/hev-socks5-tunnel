@@ -101,6 +101,27 @@ class UdpTest(TunnelTestCase):
     def test_new_released_udp_in_tcp(self):
         self.check_new_released("tcp")
 
+    def check_resume_after_idle_release(self, mode):
+        # an idle session releases its stack after 1 s, it must still relay
+        # in both directions afterwards, again after a second release
+        self.tunnel(socks5={"udp": mode})
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(3)
+        try:
+            for i in range(3):
+                p = os.urandom(1000)
+                s.sendto(p, (self.t4, self.bed.P_ECHO))
+                self.assertEqual(s.recvfrom(2048)[0], p)
+                time.sleep(1.5)
+        finally:
+            s.close()
+
+    def test_resume_after_idle_release_udp_in_udp(self):
+        self.check_resume_after_idle_release("udp")
+
+    def test_resume_after_idle_release_udp_in_tcp(self):
+        self.check_resume_after_idle_release("tcp")
+
     def test_established_kept(self):
         # still active after 2 s with replies: the long timeout applies
         released = self.udp_sessions()
