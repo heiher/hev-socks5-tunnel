@@ -7,7 +7,12 @@
  ============================================================================
  */
 
+#include <errno.h>
 #include <string.h>
+
+#include <hev-task.h>
+#include <hev-task-io.h>
+#include <hev-task-io-socket.h>
 
 #include "hev-utils.h"
 #include "hev-logger.h"
@@ -70,12 +75,13 @@ hev_socks5_session_terminate (HevSocks5Session *self)
 /*
  * Wait for I/O while the session has nothing in flight. The caller must have
  * left the frame that holds its buffers, so that after an idle period the
- * stack memory below can be released. A timeout not longer than the idle
- * period is waited as is, without releasing.
+ * stack below can be released. A timeout not longer than the idle period is
+ * waited as is.
  *
- * Returns 1 when the stack has been released. The caller must poll its I/O
- * again, as a wakeup arriving with the idle timer is not seen here, and pass
- * released as nonzero to the next wait if it still has nothing to do.
+ * Returns 0 when woken, -1 on timeout and 1 when the stack has been released.
+ * A wakeup arriving with the idle timer is lost then: the caller must check
+ * for pending work without touching the stack, and if there is none, wait
+ * again with released nonzero.
  */
 int
 hev_socks5_session_idle_wait (HevSocks5Session *self, int released)
@@ -111,6 +117,20 @@ hev_socks5_session_idle_wait (HevSocks5Session *self, int released)
 woken:
     hev_socks5_tunnel_update_session (hev_socks5_session_get_node (self));
     return 0;
+}
+
+/*
+ * Whether the socket has data, EOF or an error to read, without consuming it.
+ */
+int
+hev_socks5_session_readable (int fd)
+{
+    ssize_t res;
+    char buf;
+
+    res = hev_task_io_socket_recv (fd, &buf, sizeof (buf), MSG_PEEK,
+                                   hev_task_io_nowait, NULL);
+    return (res >= 0) || (errno != EAGAIN);
 }
 
 void
