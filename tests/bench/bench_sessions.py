@@ -12,6 +12,9 @@ from hevtest import client
 # measurements share that budget, so each one is capped to stay below it.
 CONN_LIMIT = 2500
 
+# Longer than the idle period after which a session releases its stack.
+IDLE_WAIT = 2.5
+
 
 def conn_rate(bed, host, secs, workers):
     end = time.time() + secs
@@ -75,11 +78,15 @@ def run(bed, rep, args):
                 for s in new:
                     s.recv(1)
             held = bed.proc_stats(proc.pid).get("rss_kb", 0)
+            # an idle session releases its stack after 1 s
+            time.sleep(IDLE_WAIT)
+            idle = bed.proc_stats(proc.pid).get("rss_kb", 0)
         except OSError as e:
             print("  %d of %d sessions established before: %s" %
                   (len(socks), n, e))
             print("  --- tunnel log ---\n" + proc.log()[-2000:])
             held = bed.proc_stats(proc.pid).get("rss_kb", 0)
+            idle = None
         finally:
             count = len(socks)
             for s in socks:
@@ -90,3 +97,6 @@ def run(bed, rep, args):
         if count:
             rep.add("sessions", "rss per session",
                     (held - base) / float(count), "KiB")
+        if count and idle is not None:
+            rep.add("sessions", "rss per idle session (after %gs)" % IDLE_WAIT,
+                    (idle - base) / float(count), "KiB")
