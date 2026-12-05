@@ -99,6 +99,10 @@ hev_socks5_session_idle_wait (HevSocks5Session *self, int released)
         return 1;
     }
 
+    /* Idle for long, hold no stack page while waiting. */
+    if (released && timeout != 0)
+        hev_task_swap_stack (hev_task_self ());
+
     if (timeout < 0) {
         hev_task_yield (HEV_TASK_WAITIO);
         goto woken;
