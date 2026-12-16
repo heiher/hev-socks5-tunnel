@@ -10,6 +10,9 @@ on:
       - published
   workflow_dispatch:
 
+env:
+  ARTIFACT_RETENTION_DAYS: 30
+
 permissions:
   contents: read
 
@@ -57,12 +60,14 @@ jobs:
           name: hev-socks5-tunnel-${{ env.BRANCH_NAME }}.tar.xz
           path: hev-socks5-tunnel-${{ env.BRANCH_NAME }}.tar.xz
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   linux:
     name: Linux
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: arm64
@@ -138,12 +143,14 @@ jobs:
           name: hev-socks5-tunnel-linux-${{ matrix.name }}
           path: hev-socks5-tunnel-linux-${{ matrix.name }}
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   macos:
     name: macOS
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: arm64
@@ -166,7 +173,8 @@ jobs:
           name: hev-socks5-tunnel-darwin-${{ matrix.name }}
           path: hev-socks5-tunnel-darwin-${{ matrix.name }}
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   freebsd:
     name: FreeBSD
@@ -192,7 +200,8 @@ jobs:
           name: hev-socks5-tunnel-freebsd-x86_64
           path: hev-socks5-tunnel-freebsd-x86_64
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   windows-msvc-x64:
     name: Windows (MSVC, x64)
@@ -226,7 +235,8 @@ jobs:
           name: hev-socks5-tunnel-win-x64.zip
           path: hev-socks5-tunnel-win-x64.zip
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   windows-msvc-x86:
     name: Windows (MSVC, x86)
@@ -260,7 +270,8 @@ jobs:
           name: hev-socks5-tunnel-win-x86.zip
           path: hev-socks5-tunnel-win-x86.zip
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   windows-msvc-arm64:
     name: Windows (MSVC, arm64)
@@ -294,7 +305,8 @@ jobs:
           name: hev-socks5-tunnel-win-arm64.zip
           path: hev-socks5-tunnel-win-arm64.zip
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   android:
     name: Android
@@ -333,7 +345,8 @@ jobs:
             hev-socks5-tunnel-android-x86
             hev-socks5-tunnel-android-x86_64
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
@@ -371,7 +384,8 @@ jobs:
           name: hev-socks5-tunnel.aar
           path: hev-socks5-tunnel.aar
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   release:
     name: Release
@@ -388,6 +402,7 @@ jobs:
       - android
     if: github.event_name == 'release'
     permissions:
+      actions: read
       contents: write
     steps:
       - name: Checkout
@@ -400,12 +415,14 @@ jobs:
           path: release
           pattern: "hev-*"
           merge-multiple: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.run_id }}
       - name: Upload artifacts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for i in release/hev-*; do
-            gh release upload ${{ github.event.release.tag_name }} $i
+            gh release upload ${{ github.event.release.tag_name }} $i --clobber
           done
 
   snapshot:
@@ -425,6 +442,7 @@ jobs:
     concurrency:
       group: snapshot
     permissions:
+      actions: read
       contents: write
     steps:
       - name: Checkout
@@ -449,6 +467,8 @@ jobs:
           path: release
           pattern: "hev-*"
           merge-multiple: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.run_id }}
       - name: Update snapshot tag
         if: steps.check.outputs.publish == 'true'
         run: |
@@ -539,6 +559,7 @@ jobs:
     name: Build Docker Image
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         platform:
           - linux/amd64
@@ -598,7 +619,8 @@ jobs:
           name: digests-${{ env.PLATFORM_PAIR }}
           path: /tmp/digests/*
           if-no-files-found: error
-          retention-days: 1
+          overwrite: true
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
   docker-merge:
     name: Merge Docker Image Tags
@@ -607,6 +629,7 @@ jobs:
     needs:
       - docker
     permissions:
+      actions: read
       packages: write
       contents: read
     steps:
@@ -616,6 +639,8 @@ jobs:
           path: /tmp/digests
           pattern: digests-*
           merge-multiple: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.run_id }}
       - name: Prepare Buildx
         uses: docker/setup-buildx-action@v3
       - name: Prepare Repo Name
