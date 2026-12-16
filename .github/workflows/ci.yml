@@ -10,6 +10,9 @@ on:
       - published
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   code-format:
     name: Code Format
@@ -384,6 +387,8 @@ jobs:
       - windows-msvc-arm64
       - android
     if: github.event_name == 'release'
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
