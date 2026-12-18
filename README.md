@@ -152,6 +152,9 @@ socks5:
 # mark: 0
   # TCP fastopen
 # tcp-fastopen: false
+  # Send the tun side source address with each request and UDP datagram,
+  # needs a socks5 server that supports it, can't be used with mapdns
+# source-address: false
 
 #mapdns:
   # Mapped DNS address

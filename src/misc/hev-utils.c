@@ -149,6 +149,26 @@ hev_socks5_addr_from_lwip (HevSocks5Addr *addr, const ip_addr_t *ip, u16_t port)
     }
 }
 
+void
+hev_socks5_addr_add_lwip_src (HevSocks5Addr *addr, const ip_addr_t *ip,
+                              u16_t port)
+{
+    HevSocks5Addr dst;
+
+    switch (addr->atype) {
+    case HEV_SOCKS5_ADDR_TYPE_IPV4:
+        memcpy (&dst, addr, 7);
+        hev_socks5_addr_from_ipv4_ipv4 (addr, ip, htons (port), dst.ipv4.addr,
+                                        dst.ipv4.port);
+        break;
+    case HEV_SOCKS5_ADDR_TYPE_IPV6:
+        memcpy (&dst, addr, 19);
+        hev_socks5_addr_from_ipv6_ipv6 (addr, ip, htons (port), dst.ipv6.addr,
+                                        dst.ipv6.port);
+        break;
+    }
+}
+
 int
 hev_socks5_addr_into_lwip (const HevSocks5Addr *addr, ip_addr_t *ip,
                            u16_t *port)

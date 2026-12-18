@@ -284,6 +284,7 @@ static void
 udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
                   const ip_addr_t *addr, u16_t port)
 {
+    HevConfigServer *srv = hev_config_get_socks5_server ();
     HevSocks5SessionUDP *self = arg;
     HevSocks5UDPFrame *frame;
     HevSocks5Addr saddr;
@@ -313,6 +314,10 @@ udp_recv_handler (void *arg, struct udp_pcb *pcb, struct pbuf *p,
         pbuf_free (p);
         return;
     }
+
+    if (srv->src_addr)
+        hev_socks5_addr_add_lwip_src (&saddr, &pcb->remote_ip,
+                                      pcb->remote_port);
 
     alen = hev_socks5_addr_len (&saddr);
     frame = hev_malloc (offsetof (HevSocks5UDPFrame, addr) + alen);

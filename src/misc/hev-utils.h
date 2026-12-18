@@ -33,6 +33,8 @@ hev_task_io_nowait (HevTaskYieldType type, void *data)
 
 int hev_socks5_addr_from_lwip (HevSocks5Addr *addr, const ip_addr_t *ip,
                                u16_t port);
+void hev_socks5_addr_add_lwip_src (HevSocks5Addr *addr, const ip_addr_t *ip,
+                                   u16_t port);
 int hev_socks5_addr_into_lwip (const HevSocks5Addr *addr, ip_addr_t *ip,
                                u16_t *port);
 

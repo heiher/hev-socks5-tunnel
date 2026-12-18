@@ -21,6 +21,7 @@ struct _HevConfigServer
     unsigned short port;
     unsigned char pipeline;
     unsigned char fastopen;
+    unsigned char src_addr;
     char udp_addr[256];
     char addr[256];
 };
