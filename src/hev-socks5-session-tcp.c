@@ -338,12 +338,16 @@ int
 hev_socks5_session_tcp_construct (HevSocks5SessionTCP *self,
                                   struct tcp_pcb *pcb, HevTaskMutex *mutex)
 {
+    HevConfigServer *srv = hev_config_get_socks5_server ();
     HevSocks5Addr addr;
     int res;
 
     res = hev_socks5_addr_from_lwip (&addr, &pcb->local_ip, pcb->local_port);
     if (res < 0)
         return -1;
+
+    if (srv->src_addr)
+        hev_socks5_addr_add_lwip_src (&addr, &pcb->remote_ip, pcb->remote_port);
 
     res = hev_socks5_client_tcp_construct (&self->base, &addr);
     if (res < 0)

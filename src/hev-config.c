@@ -239,6 +239,7 @@ hev_config_parse_socks5 (yaml_document_t *doc, yaml_node_t *base)
     const char *mark = NULL;
     const char *pipe = NULL;
     const char *tfso = NULL;
+    const char *srca = NULL;
 
     if (!base || YAML_MAPPING_NODE != base->type)
         return -1;
@@ -279,6 +280,8 @@ hev_config_parse_socks5 (yaml_document_t *doc, yaml_node_t *base)
             mark = value;
         else if (0 == strcmp (key, "tcp-fastopen"))
             tfso = value;
+        else if (0 == strcmp (key, "source-address"))
+            srca = value;
     }
 
     if (!port) {
@@ -320,6 +323,9 @@ hev_config_parse_socks5 (yaml_document_t *doc, yaml_node_t *base)
 
     if (tfso)
         srv.fastopen = (0 == strcasecmp (tfso, "true")) ? 1 : 0;
+
+    if (srca)
+        srv.src_addr = (0 == strcasecmp (srca, "true")) ? 1 : 0;
 
     return 0;
 }
@@ -497,6 +503,12 @@ hev_config_parse_doc (yaml_document_t *doc)
 
         if (res < 0)
             return -1;
+    }
+
+    /* No address type carries a source with a domain name. */
+    if (srv.src_addr && mapdns_cache_size) {
+        fprintf (stderr, "Can't use socks5.source-address with mapdns!\n");
+        return -1;
     }
 
     if (tcp_buffer_size > TCP_SND_BUF)
