@@ -182,7 +182,12 @@ tcp_err_handler (void *arg, err_t err)
     HevSocks5SessionTCP *self = arg;
 
     self->pcb = NULL;
-    hev_socks5_session_terminate (HEV_SOCKS5_SESSION (self));
+
+    /* Closed in both directions, there may be data left for the server. */
+    if (err == ERR_CLSD)
+        hev_task_wakeup (self->data.task);
+    else
+        hev_socks5_session_terminate (HEV_SOCKS5_SESSION (self));
 }
 
 HevSocks5SessionTCP *
