@@ -142,6 +142,26 @@ tcp_splice_b (HevSocks5SessionTCP *self)
     return res;
 }
 
+/*
+ * Both sides have closed and nothing is in flight, only the server may have
+ * data left to take. lwIP frees a pcb in TIME-WAIT without a callback.
+ */
+static void
+tcp_splice_release_pcb (HevSocks5SessionTCP *self)
+{
+    if (hev_ring_buffer_get_use_size (self->buffer))
+        return;
+
+    hev_task_mutex_lock (self->mutex);
+    if (self->pcb &&
+        (self->pcb->state == CLOSING || self->pcb->state == TIME_WAIT)) {
+        tcp_err (self->pcb, NULL);
+        tcp_abort (self->pcb);
+        self->pcb = NULL;
+    }
+    hev_task_mutex_unlock (self->mutex);
+}
+
 static err_t
 tcp_recv_handler (void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err)
 {
@@ -225,6 +245,8 @@ tcp_splice_active (HevSocks5Session *base, int size, int *res_f, int *res_b)
             *res_f = tcp_splice_f (self);
         if (*res_b >= 0)
             *res_b = tcp_splice_b (self);
+        if (self->pcb_eof)
+            tcp_splice_release_pcb (self);
 
         if (*res_f > 0 || *res_b > 0)
             type = HEV_TASK_YIELD;
