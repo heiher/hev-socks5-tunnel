@@ -526,6 +526,7 @@ still override `PKGNAME`/`CLSNAME` in `Application.mk` as shown above and build 
 * **yiguodev** - https://github.com/yiguodev
 * **yujinpan** - https://github.com/yujinpan
 * **zheshinicheng** - https://github.com/zheshinicheng
+* **zakk** - https://github.com/zakkaus
 
 ## License
 
