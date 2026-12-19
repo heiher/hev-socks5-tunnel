@@ -264,7 +264,8 @@ tcp_splice_active (HevSocks5Session *base, int size, int *res_f, int *res_b)
 /*
  * Whether tcp_splice_active has work, checked without entering it: its frames
  * lie below the buffer and would touch the released stack. A pcb error needs
- * no check, it sets the timeout to zero and the next wait ends.
+ * no check: an abort or reset sets the timeout to zero and the next wait ends,
+ * and a close (ERR_CLSD) comes after the FIN, so pcb_eof is set.
  */
 static int
 tcp_splice_pending (HevSocks5SessionTCP *self, int res_f, int res_b)
