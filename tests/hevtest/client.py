@@ -1,7 +1,9 @@
 """Client-side helpers: behave like an ordinary application."""
 import hashlib
 import os
+import random
 import socket
+import struct
 import threading
 import time
 
@@ -165,3 +167,57 @@ def dns_query(server, name, qtype=1, port=53, timeout=2.0):
         out.append(".".join(map(str, rd)) if rl == 4 else rd.hex())
         off += rl
     return out
+
+
+def pattern(seed, n):
+    """Same bytes as targets.pattern(seed, n)."""
+    return random.Random(seed).randbytes(n)
+
+
+def digest(data):
+    return "%d %s" % (len(data), hashlib.sha256(data).hexdigest())
+
+
+_token = [int.from_bytes(os.urandom(3), "big") << 16]
+
+
+def new_token():
+    _token[0] += 1
+    return _token[0]
+
+
+def script(host, port, token, steps, timeout=10.0):
+    """Connect to the script target and start ``steps`` (a list)."""
+    s = tcp_connect(host, port, timeout)
+    try:
+        s.sendall(("%d %s\n" % (token, ",".join(steps))).encode())
+    except BaseException:
+        s.close()
+        raise
+    return s
+
+
+def script_result(host, port, token, timeout=10.0):
+    """Outcome of a script (see targets.h_script), "PENDING" if it has not
+    finished within ``timeout``."""
+    return tcp_ctrl(host, port, "result %d %g" % (token, timeout),
+                    timeout + 5.0)
+
+
+def recv_all(s):
+    """Read to EOF; returns (data, how) with how "eof" or the error name."""
+    buf = bytearray()
+    while True:
+        try:
+            d = s.recv(1 << 20)
+        except OSError as e:
+            return bytes(buf), type(e).__name__
+        if not d:
+            return bytes(buf), "eof"
+        buf += d
+
+
+def reset(s):
+    """Close with an RST."""
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+    s.close()

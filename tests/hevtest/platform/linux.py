@@ -171,3 +171,21 @@ class Bed(base.Bed):
                 if line.startswith("Max open files"):
                     return int(line.split()[3])
         return None
+
+    def fd_count(self, pid):
+        return len(os.listdir("/proc/%d/fd" % pid))
+
+    def sysctl(self, side, key, value=None):
+        # Per network namespace; a container may mount /proc/sys read-only,
+        # so remount it inside the mount namespace of "ip netns exec".
+        ns = self.ns_c if side == "client" else self.ns_s
+        path = "/proc/sys/" + key.replace(".", "/")
+        script = 'cat "$1"'
+        if value is not None:
+            script = ('mount -o remount,rw /proc/sys 2>/dev/null; '
+                      'cat "$1" && printf "%s" "$2" > "$1"')
+        r = sh("ip", "netns", "exec", ns, "sh", "-c", script, "sh", path,
+               "" if value is None else str(value), check=False)
+        if r.returncode != 0:
+            return None
+        return " ".join(r.stdout.split())

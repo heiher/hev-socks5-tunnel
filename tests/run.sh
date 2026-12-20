@@ -16,6 +16,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 if [ "$(id -u)" != 0 ]; then
     exec sudo env "PATH=$PATH" ${PYTHON:+"PYTHON=$PYTHON"} \
         ${CC:+"CC=$CC"} ${BENCH_DURATION:+"BENCH_DURATION=$BENCH_DURATION"} \
+        ${HEVTEST_SLOW:+"HEVTEST_SLOW=$HEVTEST_SLOW"} \
         ${GITHUB_STEP_SUMMARY:+"GITHUB_STEP_SUMMARY=$GITHUB_STEP_SUMMARY"} \
         "$0" "$@"
 fi

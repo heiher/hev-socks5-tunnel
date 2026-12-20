@@ -8,17 +8,29 @@ Runs inside the server environment (stdlib only).  Everything listens on
   TCP 7003 source         UDP 7003 source  ("SRC <size> <seconds>\\n")
   TCP 7004 digest  (read to EOF, answer "<bytes> <sha256>\\n")
   TCP 7005 count   (read to EOF, answer "<bytes>\\n")
+  TCP 7006 script  ("<token> <step>,<step>...\\n", see h_script)
   TCP 7007 ping    (echo, one thread for all connections)
-  TCP 7100 ctrl    ("udp-sink\\n" -> "<bytes> <packets>\\n", then resets)
+  TCP 7008 banner  (sends pattern(8, 131072) at once, then echo)
+  TCP 7100 ctrl    ("udp-sink\\n" -> "<bytes> <packets>\\n", then resets;
+                    "result <token> [secs]\\n" -> outcome of a script)
 """
 import hashlib
+import random
 import socket
+import struct
 import threading
 import time
 
 BUF = 256 * 1024
 stats = {"bytes": 0, "pkts": 0}
 stats_lock = threading.Lock()
+results = {}
+results_cv = threading.Condition()
+
+
+def pattern(seed, n):
+    """The bytes both sides agree on for a given seed (see client.pattern)."""
+    return random.Random(seed).randbytes(n)
 
 
 def tcp_ping(port):
@@ -155,11 +167,101 @@ def h_count(c):
     c.sendall(("%d\n" % n).encode())
 
 
+def _read_line(c):
+    """Read the header byte by byte, nothing after the newline."""
+    line = b""
+    while not line.endswith(b"\n"):
+        d = c.recv(1)
+        if not d:
+            break
+        line += d
+    return line.decode().strip()
+
+
+def h_script(c):
+    """Run a script of steps, separated by commas, on the connection.
+
+      sleep:<s>       pause, without reading
+      send:<n>        send pattern(token, n)
+      flood           send until the peer is gone
+      readn:<n>       read exactly n bytes
+      read            read to EOF, outputs "<bytes> <sha256>"
+      shutwr          shutdown(SHUT_WR)
+      rst             close with an RST (SO_LINGER 0)
+
+    The outputs, joined by spaces, become the result of the token, which
+    the ctrl port reports.  An error ends the script with "ERR <what>"."""
+    token = None
+    out = []
+    try:
+        hdr = _read_line(c).split(None, 1)
+        token = hdr[0]
+        steps = hdr[1].split(",") if len(hdr) > 1 else []
+        for step in steps:
+            op, _, arg = step.partition(":")
+            if op == "sleep":
+                time.sleep(float(arg))
+            elif op == "send":
+                c.sendall(pattern(int(token), int(arg)))
+            elif op == "flood":
+                d = b"\x5a" * BUF
+                while True:
+                    c.sendall(d)
+            elif op == "readn":
+                n = int(arg)
+                while n > 0:
+                    d = c.recv(min(n, BUF))
+                    if not d:
+                        raise ConnectionError("short read")
+                    n -= len(d)
+            elif op == "read":
+                h = hashlib.sha256()
+                n = 0
+                buf = bytearray(BUF)
+                mv = memoryview(buf)
+                while True:
+                    r = c.recv_into(buf)
+                    if not r:
+                        break
+                    n += r
+                    h.update(mv[:r])
+                out.append("%d %s" % (n, h.hexdigest()))
+            elif op == "shutwr":
+                c.shutdown(socket.SHUT_WR)
+            elif op == "rst":
+                c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
+                             struct.pack("ii", 1, 0))
+                c.close()
+                break
+            else:
+                raise ValueError("bad step " + step)
+    except (OSError, ValueError, IndexError) as e:
+        out.append("ERR %s" % type(e).__name__)
+    finally:
+        if token is not None:
+            with results_cv:
+                results[token] = " ".join(out)
+                results_cv.notify_all()
+
+
+def h_banner(c):
+    c.sendall(pattern(8, 131072))
+    h_echo(c)
+
+
 def h_ctrl(c):
     f = c.makefile("rwb")
     for line in f:
         cmd = line.strip().decode()
-        if cmd == "udp-sink":
+        if cmd.startswith("result "):
+            arg = cmd.split()
+            secs = float(arg[2]) if len(arg) > 2 else 10.0
+            with results_cv:
+                results_cv.wait_for(lambda: arg[1] in results, secs)
+                out = results.pop(arg[1], "PENDING")
+            f.write(out.encode() + b"\n")
+            f.flush()
+        elif cmd == "udp-sink":
             with stats_lock:
                 out = "%d %d\n" % (stats["bytes"], stats["pkts"])
                 stats["bytes"] = stats["pkts"] = 0
@@ -216,6 +318,8 @@ def main():
     tcp_listener(7003, h_source)
     tcp_listener(7004, h_digest)
     tcp_listener(7005, h_count)
+    tcp_listener(7006, h_script)
+    tcp_listener(7008, h_banner)
     tcp_ping(7007)
     tcp_listener(7100, h_ctrl)
     udp_listener(7001, u_echo)

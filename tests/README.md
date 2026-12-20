@@ -15,7 +15,8 @@ tests/run.sh list              # list tests / benchmarks
 Options: `-b BIN` use an existing binary (default: `make`), `-k NAME` select
 tests/benchmarks by substring (repeatable), `-x` stop at first failure,
 `-v` verbose, `-d SECONDS` per-measurement duration (default 3,
-`BENCH_DURATION`). Results are printed as they are measured; when
+`BENCH_DURATION`). `HEVTEST_SLOW=1` also runs the slow tests (a session
+outliving lwIP's 120 s TIME-WAIT, ~2 min). Results are printed as they are measured; when
 `GITHUB_STEP_SUMMARY` is set the tables are also appended to the job summary.
 
 Functional and benchmark runs are separate commands, so a CI job can run
@@ -38,7 +39,9 @@ tests/hevtest/             framework
   main.py                  CLI driver / discovery
   platform/base.py         platform-neutral testbed definition (topology)
   platform/linux.py        Linux back-end (netns + veth + policy routing)
-  targets.py               echo/sink/source/... services behind the tunnel
+  targets.py               echo/sink/source/script/... services behind the
+                           tunnel; the script service runs steps (send,
+                           read, shutwr, rst, ...) and reports via ctrl
   case.py config.py client.py benchlib.py report.py build.py
 tests/tools/socks5d.c      SOCKS5 upstream (HevSocks5Core): auth, UDP, UDP-in-TCP
 tests/functional/test_*.py unittest cases, one tunnel instance per test
