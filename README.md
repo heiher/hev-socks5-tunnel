@@ -138,6 +138,8 @@ socks5:
   port: 1080
   # Socks5 server address (ipv4/ipv6)
   address: 127.0.0.1
+  # Domain address type (ipv4|ipv6|unspec)
+  domain-address-type: unspec
   # Socks5 UDP relay mode (tcp|udp)
   udp: 'udp'
   # Override the UDP address provided by the Socks5 server (ipv4/ipv6)
