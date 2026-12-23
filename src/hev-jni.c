@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-jni.c
- Author      : hev <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2019 - 2023 hev
  Description : Jave Native Interface
  ============================================================================

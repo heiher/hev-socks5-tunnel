@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-compiler.h
- Author      : hev <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2019 - 2023 hev
  Description : Compiler
  ============================================================================

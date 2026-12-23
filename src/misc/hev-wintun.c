@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-wintun.c
- Author      : hev <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2025 hev
  Description : Wintun utils
  ============================================================================

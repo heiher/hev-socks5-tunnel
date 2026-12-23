@@ -1,7 +1,7 @@
 /*
  ============================================================================
  Name        : hev-config-const.h
- Author      : hev <r@hev.cc>
+ Author      : hev <git@hev.cc>
  Copyright   : Copyright (c) 2019 - 2024 hev
  Description : Config Constants
  ============================================================================
