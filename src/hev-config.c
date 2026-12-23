@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-config.c
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2019 - 2024 hev
+ Copyright   : Copyright (c) 2019 - 2026 hev
  Description : Config
  ============================================================================
  */

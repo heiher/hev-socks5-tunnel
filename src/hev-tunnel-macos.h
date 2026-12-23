@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-tunnel-macos.h
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2023 - 2025 hev
+ Copyright   : Copyright (c) 2023 - 2026 hev
  Description : Tunnel on MacOS
  ============================================================================
  */

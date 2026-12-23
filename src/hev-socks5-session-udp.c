@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-socks5-session-udp.c
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2017 - 2023 hev
+ Copyright   : Copyright (c) 2017 - 2026 hev
  Description : Socks5 Session UDP
  ============================================================================
  */

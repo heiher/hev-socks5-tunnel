@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-wintun.c
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2025 hev
+ Copyright   : Copyright (c) 2025 - 2026 hev
  Description : Wintun utils
  ============================================================================
  */

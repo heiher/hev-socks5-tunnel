@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-socks5-tunnel.h
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2019 - 2023 hev
+ Copyright   : Copyright (c) 2019 - 2025 hev
  Description : Socks5 Tunnel
  ============================================================================
  */

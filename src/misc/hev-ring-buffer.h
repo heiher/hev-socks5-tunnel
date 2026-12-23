@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-ring-buffer.h
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2023 hev
+ Copyright   : Copyright (c) 2023 - 2026 hev
  Description : Ring buffer
  ============================================================================
  */

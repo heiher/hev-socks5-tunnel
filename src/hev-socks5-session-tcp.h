@@ -2,7 +2,7 @@
  ============================================================================
  Name        : hev-socks5-session-tcp.h
  Author      : hev <git@hev.cc>
- Copyright   : Copyright (c) 2017 - 2023 hev
+ Copyright   : Copyright (c) 2017 - 2025 hev
  Description : Socks5 Session TCP
  ============================================================================
  */
