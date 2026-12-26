@@ -178,6 +178,12 @@ class Bed:
         """Number of open file descriptors of a process."""
         raise NotImplementedError
 
+    def refuse_udp_gso(self, on):
+        """Make the link between client and server refuse UDP GSO sends
+        (EIO) while plain datagrams still pass.  Returns False where it
+        can't be done."""
+        raise NotImplementedError
+
     def sysctl(self, side, key, value=None):
         """Read (and with ``value``, set) a network sysctl such as
         ``net.ipv4.tcp_wmem`` in the "client" or "server" environment.

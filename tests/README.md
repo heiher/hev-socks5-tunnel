@@ -58,9 +58,9 @@ tunnel and the SOCKS5 server.
 
 Create `hevtest/platform/<name>.py` with a `Bed` class deriving from
 `base.Bed` (set up the two environments, `spawn_client/spawn_server`,
-`start_tunnel`, `iface`, `proc_stats`, `ping`, `nofile_limit`) and register
-it in `hevtest/platform/__init__.py`. Tests and benchmarks use only the
-`Bed` API. Add an entry to the `Tests` matrix in `.github/workflows/ci.yml`.
+`start_tunnel`, `iface`, `proc_stats`, `ping`, `nofile_limit`,
+`refuse_udp_gso`) and register it in `hevtest/platform/__init__.py`. Tests and
+benchmarks use only the `Bed` API. Add an entry to the `Tests` matrix in `.github/workflows/ci.yml`.
 
 ## Adding a test
 

@@ -52,6 +52,30 @@ class UdpTest(TunnelTestCase):
         finally:
             s.close()
 
+    def test_burst_without_udp_gso(self):
+        self.addCleanup(self.bed.refuse_udp_gso, False)
+        self.require(self.bed.refuse_udp_gso(True), "no IPsec support")
+        self.tunnel()
+        for host in (self.t4, self.t6):
+            family = socket.AF_INET6 if ":" in host else socket.AF_INET
+            s = socket.socket(family, socket.SOCK_DGRAM)
+            s.settimeout(3)
+            try:
+                for i in range(3):
+                    sent = {os.urandom(1200) for _ in range(10)}
+                    for p in sent:
+                        s.sendto(p, (host, self.bed.P_ECHO))
+                    got = set()
+                    try:
+                        while len(got) < len(sent):
+                            got.add(s.recvfrom(2048)[0])
+                    except socket.timeout:
+                        pass
+                    with self.subTest(host=host, burst=i):
+                        self.assertEqual(len(got & sent), len(sent))
+            finally:
+                s.close()
+
     def test_udp_address_override(self):
         # an explicit (correct) address behaves like the advertised one
         self.tunnel(socks5={"udp-address": self.bed.socks_addr})
