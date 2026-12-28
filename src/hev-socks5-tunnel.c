@@ -443,8 +443,8 @@ lwip_io_task_entry (void *data)
         buf = tunnel_compact_pbuf (buf);
 
         data = buf->payload;
-        if ((data[0] >> 4) == 4 ? (data[9] == IP_PROTO_UDP) :
-                                  (data[6] == IP_PROTO_UDP))
+        if ((buf->len > 9) && ((data[0] >> 4) == 4 ? (data[9] == IP_PROTO_UDP) :
+                                                     (data[6] == IP_PROTO_UDP)))
             i++;
 
         hev_task_mutex_lock (&mutex);
